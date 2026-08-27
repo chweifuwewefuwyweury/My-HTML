@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>全球天气查询</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Microsoft YaHei",
+        Arial,
+        sans-serif;
+
+    color: white;
+
+    background:
+        linear-gradient(
+            180deg,
+            #1688e8 0%,
+            #5dbaf3 45%,
+            #e5f7ff 100%
+        );
+
+    padding: 30px 15px 60px;
+}
+
+.container {
+    max-width: 1150px;
+    margin: auto;
+}
+
+/* =========================
+   顶部
+========================= */
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: clamp(38px, 6vw, 64px);
+    margin-bottom: 10px;
+
+    text-shadow:
+        0 5px 20px rgba(0,0,0,0.2);
+}
+
+header p {
+    font-size: 18px;
+    opacity: .95;
+}
+
+/* =========================
+   搜索框
+========================= */
+
+.search-box {
+    display: flex;
+    gap: 10px;
+
+    background: rgba(255,255,255,.96);
+
+    padding: 10px;
+
+    border-radius: 22px;
+
+    box-shadow:
+        0 15px 45px rgba(0,80,150,.2);
+
+    margin-bottom: 12px;
+}
+
+.search-box input {
+    flex: 1;
+
+    border: none;
+    outline: none;
+
+    padding: 15px 18px;
+
+    background: transparent;
+
+    font-size: 18px;
+    color: #333;
+}
+
+.search-box button {
+    border: none;
+
+    padding: 0 30px;
+
+    border-radius: 15px;
+
+    background: #1478e8;
+    color: white;
+
+    font-size: 17px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: .2s;
+}
+
+.search-box button:hover {
+    background: #075fc2;
+}
+
+/* =========================
+   地点候选
+========================= */
+
+.location-results {
+    display: none;
+
+    background: white;
+    color: #183b5c;
+
+    border-radius: 15px;
+
+    margin-bottom: 20px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 10px 30px rgba(0,60,120,.18);
+}
+
+.location-result {
+    padding: 14px 18px;
+
+    border-bottom: 1px solid #edf2f7;
+
+    cursor: pointer;
+
+    transition: .15s;
+}
+
+.location-result:hover {
+    background: #f0f8ff;
+}
+
+.location-result:last-child {
+    border-bottom: none;
+}
+
+.location-result strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.location-result small {
+    color: #71879a;
+}
+
+/* =========================
+   定位
+========================= */
+
+.location-area {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.location-btn {
+    border: 1px solid rgba(255,255,255,.55);
+
+    background: rgba(255,255,255,.18);
+
+    color: white;
+
+    padding: 10px 18px;
+
+    border-radius: 12px;
+
+    cursor: pointer;
+
+    backdrop-filter: blur(8px);
+}
+
+.location-btn:hover {
+    background: rgba(255,255,255,.3);
+}
+
+/* =========================
+   错误
+========================= */
+
+.error {
+    display: none;
+
+    padding: 15px 20px;
+
+    border-radius: 15px;
+
+    background: rgba(220,50,50,.9);
+
+    text-align: center;
+
+    margin-bottom: 20px;
+}
+
+/* =========================
+   加载
+========================= */
+
+.loading {
+    display: none;
+
+    text-align: center;
+
+    padding: 35px;
+
+    font-size: 19px;
+}
+
+.spinner {
+    width: 38px;
+    height: 38px;
+
+    border: 4px solid rgba(255,255,255,.35);
+    border-top-color: white;
+
+    border-radius: 50%;
+
+    animation: spin .8s linear infinite;
+
+    margin: 15px auto;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================
+   当前天气
+========================= */
+
+.current-weather {
+    display: none;
+
+    background: rgba(20,120,210,.42);
+
+    border:
+        1px solid rgba(255,255,255,.3);
+
+    backdrop-filter: blur(15px);
+
+    border-radius: 28px;
+
+    padding: 30px;
+
+    margin-bottom: 25px;
+
+    box-shadow:
+        0 20px 50px rgba(0,70,140,.18);
+}
+
+.location-name {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.location-info {
+    opacity: .8;
+    font-size: 13px;
+
+    margin-top: 5px;
+}
+
+.weather-main {
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 30px;
+
+    margin-top: 25px;
+
+    align-items: center;
+}
+
+.temperature-area {
+    display: flex;
+
+    align-items: center;
+
+    gap: 20px;
+}
+
+.weather-icon {
+    font-size: 90px;
+}
+
+.temperature {
+    font-size: clamp(65px,10vw,100px);
+
+    font-weight: bold;
+
+    line-height: 1;
+}
+
+.unit {
+    font-size: 28px;
+}
+
+.description {
+    font-size: 25px;
+
+    font-weight: bold;
+
+    margin-top: 12px;
+}
+
+.feels-like {
+    display: inline-block;
+
+    background: rgba(255,255,255,.15);
+
+    padding: 9px 16px;
+
+    border-radius: 20px;
+
+    margin-top: 10px;
+}
+
+/* =========================
+   当前天气详细信息
+========================= */
+
+.details {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3,1fr);
+
+    gap: 12px;
+}
+
+.detail-card {
+    background: rgba(255,255,255,.15);
+
+    border:
+        1px solid rgba(255,255,255,.25);
+
+    border-radius: 17px;
+
+    padding: 18px 8px;
+
+    min-height: 115px;
+
+    text-align: center;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+}
+
+.detail-icon {
+    font-size: 28px;
+
+    margin-bottom: 6px;
+}
+
+.detail-title {
+    font-size: 13px;
+
+    opacity: .85;
+
+    margin-bottom: 5px;
+}
+
+.detail-value {
+    font-size: 19px;
+
+    font-weight: bold;
+}
+
+/* =========================
+   日出日落
+========================= */
+
+.sun-times {
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    margin-top: 25px;
+
+    padding: 18px;
+
+    border-radius: 18px;
+
+    background: rgba(255,255,255,.12);
+}
+
+.sun {
+    text-align: center;
+
+    font-size: 16px;
+}
+
+.sun:first-child {
+    border-right:
+        1px solid rgba(255,255,255,.35);
+}
+
+.sun span {
+    display: block;
+
+    font-size: 28px;
+
+    margin-bottom: 5px;
+}
+
+/* =========================
+   区域标题
+========================= */
+
+.section {
+    display: none;
+
+    background: rgba(255,255,255,.96);
+
+    color: #12365a;
+
+    border-radius: 28px;
+
+    padding: 28px;
+
+    margin-bottom: 25px;
+
+    box-shadow:
+        0 20px 50px rgba(0,70,140,.15);
+}
+
+.section h2 {
+    font-size: 25px;
+
+    margin-bottom: 20px;
+}
+
+/* =========================
+   未来天气
+========================= */
+
+.forecast {
+    display: grid;
+
+    grid-template-columns:
+        repeat(7,1fr);
+
+    gap: 10px;
+}
+
+.day {
+    text-align: center;
+
+    padding: 17px 7px;
+
+    background: #f7fbff;
+
+    border:
+        1px solid #e3edf5;
+
+    border-radius: 17px;
+
+    transition: .2s;
+}
+
+.day:hover {
+    transform: translateY(-4px);
+
+    box-shadow:
+        0 10px 25px rgba(0,100,180,.1);
+}
+
+.day-name {
+    font-weight: bold;
+}
+
+.date {
+    color: #8095a8;
+
+    font-size: 13px;
+
+    margin-top: 4px;
+}
+
+.day-icon {
+    font-size: 40px;
+
+    margin: 14px 0;
+}
+
+.day-description {
+    font-size: 13px;
+
+    margin-bottom: 10px;
+}
+
+.high {
+    color: #e53935;
+
+    font-weight: bold;
+
+    font-size: 18px;
+}
+
+.low {
+    color: #1677e8;
+
+    font-weight: bold;
+
+    font-size: 17px;
+}
+
+.rain,
+.wind {
+    margin-top: 10px;
+
+    font-size: 12px;
+
+    color: #66849d;
+}
+
+/* =========================
+   历史天气查询
+========================= */
+
+.history-form {
+    display: grid;
+
+    grid-template-columns:
+        1fr 1fr auto;
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+}
+
+.history-form label {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 7px;
+
+    font-size: 14px;
+
+    color: #526d84;
+}
+
+.history-form input {
+    width: 100%;
+
+    border: 1px solid #d9e5ef;
+
+    border-radius: 12px;
+
+    padding: 13px;
+
+    outline: none;
+
+    font-size: 15px;
+}
+
+.history-form input:focus {
+    border-color: #1688e8;
+
+    box-shadow:
+        0 0 0 3px rgba(22,136,232,.1);
+}
+
+.history-btn {
+    align-self: end;
+
+    border: none;
+
+    border-radius: 12px;
+
+    padding: 13px 22px;
+
+    background: #1678e8;
+
+    color: white;
+
+    font-size: 15px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.history-btn:hover {
+    background: #075fc2;
+}
+
+/* 历史天气表格 */
+
+.history-table-wrapper {
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    min-width: 750px;
+}
+
+.history-table th {
+    background: #edf7ff;
+
+    color: #245579;
+
+    padding: 13px 10px;
+
+    font-size: 14px;
+}
+
+.history-table td {
+    padding: 13px 10px;
+
+    border-bottom:
+        1px solid #edf1f5;
+
+    text-align: center;
+
+    font-size: 14px;
+}
+
+.history-table tr:hover td {
+    background: #f8fcff;
+}
+
+.history-weather-icon {
+    font-size: 25px;
+}
+
+.history-summary {
+    background: #f5faff;
+
+    border-radius: 15px;
+
+    padding: 15px;
+
+    margin-bottom: 18px;
+
+    color: #527087;
+}
+
+/* =========================
+   页脚
+========================= */
+
+footer {
+    text-align: center;
+
+    color: rgba(0,45,90,.75);
+
+    font-size: 14px;
+
+    margin-top: 30px;
+}
+
+footer a {
+    color: #086ac5;
+
+    text-decoration: none;
+}
+
+/* =========================
+   手机
+========================= */
+
+@media(max-width:800px) {
+
+    .weather-main {
+        grid-template-columns: 1fr;
+    }
+
+    .details {
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .forecast {
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .history-form {
+        grid-template-columns: 1fr;
+    }
+
+    .history-btn {
+        width: 100%;
+    }
+}
+
+@media(max-width:500px) {
+
+    body {
+        padding:
+            20px 10px 40px;
+    }
+
+    .search-box {
+        flex-direction: column;
+    }
+
+    .search-box button {
+        padding: 15px;
+    }
+
+    .temperature-area {
+        justify-content: center;
+    }
+
+    .current-weather,
+    .section {
+        padding: 20px;
+    }
+
+    .weather-main {
+        text-align: center;
+    }
+
+    .forecast {
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+}
+</style>
+</head>
+
+
+<body>
+
+<div class="container">
+
+<header>
+
+    <h1>🌤️ 天气查询</h1>
+
+    <p>
+        查询全球任意地点的实时天气、未来预报和历史天气
+    </p>
+
+</header>
+
+
+<!-- =========================
+     地点搜索
+========================= -->
+
+<div class="search-box">
+
+    <input
+        id="cityInput"
+        type="text"
+        placeholder="输入中文或英文，例如：北京 / Beijing / Tokyo / 东京"
+        autocomplete="off"
+    >
+
+    <button onclick="searchLocation()">
+        🔍 查询
+    </button>
+
+</div>
+
+
+<!-- 搜索结果 -->
+
+<div
+    id="locationResults"
+    class="location-results"
+></div>
+
+
+<div class="location-area">
+
+    <button
+        class="location-btn"
+        onclick="getMyLocation()"
+    >
+        📍 使用我的当前位置
+    </button>
+
+</div>
+
+
+<!-- 错误 -->
+
+<div
+    id="error"
+    class="error"
+></div>
+
+
+<!-- 加载 -->
+
+<div
+    id="loading"
+    class="loading"
+>
+
+    正在查询……
+
+    <div class="spinner"></div>
+
+</div>
+
+
+<!-- =========================
+     当前天气
+========================= -->
+
+<section
+    id="currentWeather"
+    class="current-weather"
+>
+
+    <div
+        id="locationName"
+        class="location-name"
+    >
+        --
+    </div>
+
+    <div
+        id="locationInfo"
+        class="location-info"
+    >
+        --
+    </div>
+
+
+    <div class="weather-main">
+
+        <div>
+
+            <div class="temperature-area">
+
+                <div
+                    id="currentIcon"
+                    class="weather-icon"
+                >
+                    ☀️
+                </div>
+
+                <div>
+
+                    <span
+                        id="temperature"
+                        class="temperature"
+                    >
+                        --
+                    </span>
+
+                    <span class="unit">
+                        °C
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div
+                id="description"
+                class="description"
+            >
+                --
+            </div>
+
+
+            <div
+                id="feelsLike"
+                class="feels-like"
+            >
+                体感温度 --
+            </div>
+
+        </div>
+
+
+        <div class="details">
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    💧
+                </div>
+
+                <div class="detail-title">
+                    湿度
+                </div>
+
+                <div
+                    id="humidity"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    💨
+                </div>
+
+                <div class="detail-title">
+                    风速
+                </div>
+
+                <div
+                    id="wind"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    🌧️
+                </div>
+
+                <div class="detail-title">
+                    降雨概率
+                </div>
+
+                <div
+                    id="rainProbability"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    🌡️
+                </div>
+
+                <div class="detail-title">
+                    今日最高
+                </div>
+
+                <div
+                    id="maxTemp"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    🥶
+                </div>
+
+                <div class="detail-title">
+                    今日最低
+                </div>
+
+                <div
+                    id="minTemp"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <div class="detail-icon">
+                    🧭
+                </div>
+
+                <div class="detail-title">
+                    风向
+                </div>
+
+                <div
+                    id="windDirection"
+                    class="detail-value"
+                >
+                    --
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="sun-times">
+
+        <div class="sun">
+
+            <span>🌅</span>
+
+            日出
+
+            <strong id="sunrise">
+                --
+            </strong>
+
+        </div>
+
+
+        <div class="sun">
+
+            <span>🌇</span>
+
+            日落
+
+            <strong id="sunset">
+                --
+            </strong>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     未来7天
+========================= -->
+
+<section
+    id="forecastSection"
+    class="section"
+>
+
+    <h2>
+        📅 未来 7 天天气
+    </h2>
+
+    <div
+        id="forecast"
+        class="forecast"
+    ></div>
+
+</section>
+
+
+<!-- =========================
+     历史天气
+========================= -->
+
+<section
+    id="historySection"
+    class="section"
+>
+
+    <h2>
+        🕰️ 历史天气查询
+    </h2>
+
+
+    <div class="history-form">
+
+        <label>
+
+            开始日期
+
+            <input
+                id="historyStart"
+                type="date"
+            >
+
+        </label>
+
+
+        <label>
+
+            结束日期
+
+            <input
+                id="historyEnd"
+                type="date"
+            >
+
+        </label>
+
+
+        <button
+            class="history-btn"
+            onclick="searchHistory()"
+        >
+            查询历史天气
+        </button>
+
+    </div>
+
+
+    <div
+        id="historySummary"
+        class="history-summary"
+    >
+        请选择日期范围，然后点击查询。
+    </div>
+
+
+    <div class="history-table-wrapper">
+
+        <table class="history-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>日期</th>
+
+                    <th>天气</th>
+
+                    <th>最高温</th>
+
+                    <th>最低温</th>
+
+                    <th>平均体感</th>
+
+                    <th>降水量</th>
+
+                    <th>降水时间</th>
+
+                    <th>最大风速</th>
+
+                    <th>主导风向</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="historyBody">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<footer>
+
+    数据由
+    <a
+        href="https://open-meteo.com/"
+        target="_blank"
+    >
+        Open-Meteo
+    </a>
+    提供
+
+    <br>
+
+    全球天气查询 · 历史天气 · 未来天气
+
+</footer>
+
+</div>
+
+
+<script>
+
+/*
+====================================================
+    全球天气查询
+    Open-Meteo API
+====================================================
+*/
+
+
+const GEOCODING_API =
+    "https://geocoding-api.open-meteo.com/v1/search";
+
+
+const WEATHER_API =
+    "https://api.open-meteo.com/v1/forecast";
+
+
+const HISTORY_API =
+    "https://archive-api.open-meteo.com/v1/archive";
+
+
+/*
+====================================================
+    WMO 天气代码
+====================================================
+*/
+
+const weatherCodes = {
+
+    0:  ["晴朗", "☀️"],
+
+    1:  ["大致晴朗", "🌤️"],
+
+    2:  ["局部多云", "⛅"],
+
+    3:  ["阴天", "☁️"],
+
+    45: ["雾", "🌫️"],
+
+    48: ["雾凇", "🌫️"],
+
+    51: ["小毛毛雨", "🌦️"],
+
+    53: ["毛毛雨", "🌦️"],
+
+    55: ["强毛毛雨", "🌧️"],
+
+    56: ["冻毛毛雨", "🌧️"],
+
+    57: ["强冻毛毛雨", "🌧️"],
+
+    61: ["小雨", "🌧️"],
+
+    63: ["中雨", "🌧️"],
+
+    65: ["大雨", "🌧️"],
+
+    66: ["冻雨", "🌧️"],
+
+    67: ["强冻雨", "🌧️"],
+
+    71: ["小雪", "🌨️"],
+
+    73: ["中雪", "❄️"],
+
+    75: ["大雪", "❄️"],
+
+    77: ["雪粒", "❄️"],
+
+    80: ["阵雨", "🌦️"],
+
+    81: ["中等阵雨", "🌧️"],
+
+    82: ["强阵雨", "⛈️"],
+
+    85: ["阵雪", "🌨️"],
+
+    86: ["强阵雪", "❄️"],
+
+    95: ["雷雨", "⛈️"],
+
+    96: ["雷雨伴冰雹", "⛈️"],
+
+    99: ["强雷雨伴冰雹", "⛈️"]
+
+};
+
+
+/*
+====================================================
+    当前选择的地点
+====================================================
+*/
+
+let selectedLocation = null;
+
+
+/*
+====================================================
+    搜索地点
+====================================================
+
+    同时搜索：
+
+    language=zh
+    language=en
+
+    这样可以让中文和英文输入都更容易找到结果。
+====================================================
+*/
+
+async function searchLocation() {
+
+    const input =
+        document.getElementById("cityInput");
+
+    const query =
+        input.value.trim();
+
+
+    if (!query) {
+
+        showError("请输入城市名称");
+
+        return;
+    }
+
+
+    hideError();
+
+    showLoading();
+
+
+    try {
+
+        /*
+         * 同时查询中文和英文
+         */
+
+        const urls = [
+
+            `${GEOCODING_API}?name=${encodeURIComponent(query)}&count=10&language=zh&format=json`,
+
+            `${GEOCODING_API}?name=${encodeURIComponent(query)}&count=10&language=en&format=json`
+
+        ];
+
+
+        const responses =
+            await Promise.all(
+                urls.map(url => fetch(url))
+            );
+
+
+        const data =
+            await Promise.all(
+                responses.map(res => res.json())
+            );
+
+
+        let results = [];
+
+
+        data.forEach(item => {
+
+            if (item.results) {
+
+                results =
+                    results.concat(item.results);
+
+            }
+
+        });
+
+
+        /*
+         * 去除重复地点
+         */
+
+        const unique =
+            new Map();
+
+
+        results.forEach(place => {
+
+            const key =
+                `${place.latitude.toFixed(4)}_${place.longitude.toFixed(4)}`;
+
+            if (!unique.has(key)) {
+
+                unique.set(key, place);
+
+            }
+
+        });
+
+
+        results =
+            Array.from(unique.values());
+
+
+        /*
+         * 对结果进行排序
+         *
+         * PPLC = 首都
+         * PPLA = 一级行政区中心
+         *
+         * population 越大通常越接近用户想查的城市
+         */
+
+        results.sort((a,b) => {
+
+            const scoreA =
+                getLocationScore(a, query);
+
+            const scoreB =
+                getLocationScore(b, query);
+
+            return scoreB - scoreA;
+
+        });
+
+
+        if (results.length === 0) {
+
+            throw new Error(
+                "没有找到这个地点，请检查城市名称"
+            );
+
+        }
+
+
+        /*
+         * 最好的结果直接使用
+         *
+         * 如果有多个结果，
+         * 显示候选地点让用户选择。
+         */
+
+        if (results.length === 1) {
+
+            selectLocation(results[0]);
+
+        } else {
+
+            showLocationResults(
+                results.slice(0,6)
+            );
+
+        }
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        showError(
+            error.message ||
+            "搜索地点失败"
+        );
+
+    }
+
+    finally {
+
+        hideLoading();
+
+    }
+
+}
+
+
+/*
+====================================================
+    地点评分
+====================================================
+*/
+
+function getLocationScore(
+    place,
+    query
+) {
+
+    let score = 0;
+
+
+    const q =
+        query.toLowerCase().trim();
+
+
+    const name =
+        String(place.name || "")
+            .toLowerCase();
+
+
+    const country =
+        String(place.country || "")
+            .toLowerCase();
+
+
+    /*
+     * 名称完全匹配
+     */
+
+    if (name === q) {
+
+        score += 100;
+
+    }
+
+
+    /*
+     * 首都
+     */
+
+    if (
+        place.feature_code === "PPLC"
+    ) {
+
+        score += 80;
+
+    }
+
+
+    /*
+     * 一级行政区中心
+     */
+
+    if (
+        place.feature_code &&
+        place.feature_code.startsWith("PPLA")
+    ) {
+
+        score += 30;
+
+    }
+
+
+    /*
+     * 人口越大越优先
+     */
+
+    if (place.population) {
+
+        score +=
+            Math.min(
+                30,
+                Math.log10(
+                    place.population
+                ) * 4
+            );
+
+    }
+
+
+    /*
+     * 国家名称匹配
+     */
+
+    if (
+        country.includes(q)
+    ) {
+
+        score += 10;
+
+    }
+
+
+    return score;
+
+}
+
+
+/*
+====================================================
+    显示地点候选
+====================================================
+*/
+
+function showLocationResults(
+    results
+) {
+
+    const box =
+        document.getElementById(
+            "locationResults"
+        );
+
+
+    box.innerHTML = "";
+
+
+    results.forEach(place => {
+
+        const item =
+            document.createElement("div");
+
+
+        item.className =
+            "location-result";
+
+
+        item.innerHTML = `
+
+            <strong>
+                📍 ${escapeHtml(place.name)}
+            </strong>
+
+            <small>
+                ${escapeHtml(place.country || "")}
+                ${place.admin1 ? " · " + escapeHtml(place.admin1) : ""}
+                · ${place.latitude.toFixed(3)},
+                ${place.longitude.toFixed(3)}
+            </small>
+
+        `;
+
+
+        item.onclick = function() {
+
+            selectLocation(place);
+
+        };
+
+
+        box.appendChild(item);
+
+    });
+
+
+    box.style.display =
+        "block";
+
+}
+
+
+/*
+====================================================
+    选择地点
+====================================================
+*/
+
+function selectLocation(place) {
+
+    selectedLocation =
+        place;
+
+
+    document.getElementById(
+        "locationResults"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "cityInput"
+    ).value =
+        place.name;
+
+
+    loadWeather(
+        place
+    );
+
+}
+
+
+/*
+====================================================
+    获取天气
+====================================================
+*/
+
+async function loadWeather(
+    place
+) {
+
+    showLoading();
+
+    hideError();
+
+
+    try {
+
+        const params =
+            new URLSearchParams({
+
+                latitude:
+                    place.latitude,
+
+                longitude:
+                    place.longitude,
+
+                current:
+                    "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m",
+
+                daily:
+                    "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset",
+
+                timezone:
+                    "auto",
+
+                forecast_days:
+                    "7"
+
+            });
+
+
+        const url =
+            `${WEATHER_API}?${params}`;
+
+
+        const response =
+            await fetch(url);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "天气服务器请求失败"
+            );
+
+        }
+
+
+        const data =
+            await response.json();
+
+
+        displayCurrentWeather(
+            data,
+            place
+        );
+
+
+        displayForecast(
+            data
+        );
+
+
+        document.getElementById(
+            "currentWeather"
+        ).style.display =
+            "block";
+
+
+        document.getElementById(
+            "forecastSection"
+        ).style.display =
+            "block";
+
+
+        /*
+         * 历史天气区域也显示
+         */
+
+        document.getElementById(
+            "historySection"
+        ).style.display =
+            "block";
+
+
+        /*
+         * 默认历史日期：
+         *
+         * 最近30天
+         */
+
+        setDefaultHistoryDates();
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        showError(
+            error.message ||
+            "天气查询失败"
+        );
+
+    }
+
+    finally {
+
+        hideLoading();
+
+    }
+
+}
+
+
+/*
+====================================================
+    当前天气
+====================================================
+*/
+
+function displayCurrentWeather(
+    data,
+    place
+) {
+
+    const current =
+        data.current;
+
+    const daily =
+        data.daily;
+
+
+    const weather =
+        weatherCodes[
+            current.weather_code
+        ] || [
+            "未知天气",
+            "🌡️"
+        ];
+
+
+    document.getElementById(
+        "locationName"
+    ).textContent =
+        `📍 ${place.name}, ${place.country || ""}`;
+
+
+    document.getElementById(
+        "locationInfo"
+    ).textContent =
+        `${place.admin1 || ""} · ${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)} · ${data.timezone}`;
+
+
+    document.getElementById(
+        "currentIcon"
+    ).textContent =
+        weather[1];
+
+
+    document.getElementById(
+        "temperature"
+    ).textContent =
+        Math.round(
+            current.temperature_2m
+        );
+
+
+    document.getElementById(
+        "description"
+    ).textContent =
+        weather[0];
+
+
+    document.getElementById(
+        "feelsLike"
+    ).textContent =
+        `体感温度 ${Math.round(
+            current.apparent_temperature
+        )}°C`;
+
+
+    document.getElementById(
+        "humidity"
+    ).textContent =
+        `${current.relative_humidity_2m}%`;
+
+
+    document.getElementById(
+        "wind"
+    ).textContent =
+        `${Math.round(
+            current.wind_speed_10m
+        )} km/h`;
+
+
+    document.getElementById(
+        "rainProbability"
+    ).textContent =
+        `${daily.precipitation_probability_max[0] ?? 0}%`;
+
+
+    document.getElementById(
+        "maxTemp"
+    ).textContent =
+        `${Math.round(
+            daily.temperature_2m_max[0]
+        )}°C`;
+
+
+    document.getElementById(
+        "minTemp"
+    ).textContent =
+        `${Math.round(
+            daily.temperature_2m_min[0]
+        )}°C`;
+
+
+    document.getElementById(
+        "windDirection"
+    ).textContent =
+        getWindDirection(
+            current.wind_direction_10m
+        );
+
+
+    document.getElementById(
+        "sunrise"
+    ).textContent =
+        formatTime(
+            daily.sunrise[0]
+        );
+
+
+    document.getElementById(
+        "sunset"
+    ).textContent =
+        formatTime(
+            daily.sunset[0]
+        );
+
+}
+
+
+/*
+====================================================
+    未来7天
+====================================================
+*/
+
+function displayForecast(
+    data
+) {
+
+    const daily =
+        data.daily;
+
+
+    const box =
+        document.getElementById(
+            "forecast"
+        );
+
+
+    box.innerHTML = "";
+
+
+    for (
+        let i = 0;
+        i < daily.time.length;
+        i++
+    ) {
+
+        const weather =
+            weatherCodes[
+                daily.weather_code[i]
+            ] || [
+                "未知",
+                "🌡️"
+            ];
+
+
+        const date =
+            new Date(
+                daily.time[i] +
+                "T12:00:00"
+            );
+
+
+        const dayName =
+            i === 0
+                ? "今天"
+                : [
+                    "周日",
+                    "周一",
+                    "周二",
+                    "周三",
+                    "周四",
+                    "周五",
+                    "周六"
+                ][date.getDay()];
+
+
+        const div =
+            document.createElement("div");
+
+
+        div.className =
+            "day";
+
+
+        div.innerHTML = `
+
+            <div class="day-name">
+                ${dayName}
+            </div>
+
+            <div class="date">
+                ${formatDate(daily.time[i])}
+            </div>
+
+            <div class="day-icon">
+                ${weather[1]}
+            </div>
+
+            <div class="day-description">
+                ${weather[0]}
+            </div>
+
+            <div class="high">
+                ${Math.round(
+                    daily.temperature_2m_max[i]
+                )}°C
+            </div>
+
+            <div class="low">
+                ${Math.round(
+                    daily.temperature_2m_min[i]
+                )}°C
+            </div>
+
+            <div class="rain">
+                💧 ${daily.precipitation_probability_max[i] ?? 0}%
+            </div>
+
+            <div class="wind">
+                💨 ${Math.round(
+                    daily.wind_speed_10m_max[i]
+                )} km/h
+            </div>
+
+        `;
+
+
+        box.appendChild(div);
+
+    }
+
+}
+
+
+/*
+====================================================
+    设置历史日期
+====================================================
+*/
+
+function setDefaultHistoryDates() {
+
+    const end =
+        new Date();
+
+
+    const start =
+        new Date();
+
+
+    start.setDate(
+        start.getDate() - 30
+    );
+
+
+    document.getElementById(
+        "historyStart"
+    ).value =
+        dateToString(start);
+
+
+    document.getElementById(
+        "historyEnd"
+    ).value =
+        dateToString(end);
+
+}
+
+
+/*
+====================================================
+    查询历史天气
+====================================================
+*/
+
+async function searchHistory() {
+
+    if (!selectedLocation) {
+
+        showError(
+            "请先搜索并选择一个城市"
+        );
+
+        return;
+
+    }
+
+
+    const start =
+        document.getElementById(
+            "historyStart"
+        ).value;
+
+
+    const end =
+        document.getElementById(
+            "historyEnd"
+        ).value;
+
+
+    if (!start || !end) {
+
+        showError(
+            "请选择开始日期和结束日期"
+        );
+
+        return;
+
+    }
+
+
+    if (start > end) {
+
+        showError(
+            "开始日期不能晚于结束日期"
+        );
+
+        return;
+
+    }
+
+
+    /*
+     * 防止一次查询过大的时间范围
+     *
+     * 这里限制为 366 天。
+     */
+
+    const startDate =
+        new Date(start + "T12:00:00");
+
+    const endDate =
+        new Date(end + "T12:00:00");
+
+
+    const days =
+        Math.floor(
+            (
+                endDate -
+                startDate
+            ) /
+            86400000
+        ) + 1;
+
+
+    if (days > 366) {
+
+        showError(
+            "一次最多查询 366 天历史天气"
+        );
+
+        return;
+
+    }
+
+
+    hideError();
+
+    showLoading();
+
+
+    try {
+
+        const params =
+            new URLSearchParams({
+
+                latitude:
+                    selectedLocation.latitude,
+
+                longitude:
+                    selectedLocation.longitude,
+
+                start_date:
+                    start,
+
+                end_date:
+                    end,
+
+                daily:
+                    "weather_code,temperature_2m_mean,temperature_2m_max,temperature_2m_min,apparent_temperature_mean,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_direction_10m_dominant",
+
+                timezone:
+                    "auto",
+
+                temperature_unit:
+                    "celsius",
+
+                wind_speed_unit:
+                    "kmh",
+
+                precipitation_unit:
+                    "mm"
+
+            });
+
+
+        const url =
+            `${HISTORY_API}?${params}`;
+
+
+        const response =
+            await fetch(url);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "历史天气服务器请求失败"
+            );
+
+        }
+
+
+        const data =
+            await response.json();
+
+
+        displayHistory(
+            data,
+            start,
+            end
+        );
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        showError(
+            error.message ||
+            "历史天气查询失败"
+        );
+
+    }
+
+    finally {
+
+        hideLoading();
+
+    }
+
+}
+
+
+/*
+====================================================
+    显示历史天气
+====================================================
+*/
+
+function displayHistory(
+    data,
+    start,
+    end
+) {
+
+    const daily =
+        data.daily;
+
+
+    const body =
+        document.getElementById(
+            "historyBody"
+        );
+
+
+    body.innerHTML = "";
+
+
+    if (
+        !daily ||
+        !daily.time ||
+        daily.time.length === 0
+    ) {
+
+        document.getElementById(
+            "historySummary"
+        ).textContent =
+            "没有找到这个时间范围的历史天气数据。";
+
+        return;
+
+    }
+
+
+    let totalRain = 0;
+
+    let highest = -Infinity;
+
+    let lowest = Infinity;
+
+
+    for (
+        let i = 0;
+        i < daily.time.length;
+        i++
+    ) {
+
+        const weather =
+            weatherCodes[
+                daily.weather_code[i]
+            ] || [
+                "未知",
+                "🌡️"
+            ];
+
+
+        const max =
+            daily.temperature_2m_max[i];
+
+
+        const min =
+            daily.temperature_2m_min[i];
+
+
+        const rain =
+            daily.precipitation_sum[i] ?? 0;
+
+
+        totalRain += rain;
+
+
+        if (max > highest) {
+            highest = max;
+        }
+
+
+        if (min < lowest) {
+            lowest = min;
+        }
+
+
+        const row =
+            document.createElement("tr");
+
+
+        row.innerHTML = `
+
+            <td>
+                ${daily.time[i]}
+            </td>
+
+            <td>
+                <span class="history-weather-icon">
+                    ${weather[1]}
+                </span>
+                <br>
+                ${weather[0]}
+            </td>
+
+            <td>
+                ${roundValue(max)}°C
+            </td>
+
+            <td>
+                ${roundValue(min)}°C
+            </td>
+
+            <td>
+                ${roundValue(
+                    daily.apparent_temperature_mean[i]
+                )}°C
+            </td>
+
+            <td>
+                ${roundValue(rain)} mm
+            </td>
+
+            <td>
+                ${roundValue(
+                    daily.precipitation_hours[i]
+                )} 小时
+            </td>
+
+            <td>
+                ${roundValue(
+                    daily.wind_speed_10m_max[i]
+                )} km/h
+            </td>
+
+            <td>
+                ${getWindDirection(
+                    daily.wind_direction_10m_dominant[i]
+                )}
+            </td>
+
+        `;
+
+
+        body.appendChild(row);
+
+    }
+
+
+    document.getElementById(
+        "historySummary"
+    ).innerHTML = `
+
+        📍 <strong>
+            ${escapeHtml(selectedLocation.name)}
+        </strong>
+
+        · ${start} 至 ${end}
+
+        <br><br>
+
+        🌡️ 期间最高温：
+        <strong>${roundValue(highest)}°C</strong>
+
+        &nbsp;&nbsp;
+
+        🥶 期间最低温：
+        <strong>${roundValue(lowest)}°C</strong>
+
+        &nbsp;&nbsp;
+
+        🌧️ 累计降水：
+        <strong>${roundValue(totalRain)} mm</strong>
+
+    `;
+
+}
+
+
+/*
+====================================================
+    定位
+====================================================
+*/
+
+function getMyLocation() {
+
+    if (!navigator.geolocation) {
+
+        showError(
+            "浏览器不支持定位功能"
+        );
+
+        return;
+
+    }
+
+
+    showLoading();
+
+    hideError();
+
+
+    navigator.geolocation.getCurrentPosition(
+
+        async function(position) {
+
+            try {
+
+                const latitude =
+                    position.coords.latitude;
+
+                const longitude =
+                    position.coords.longitude;
+
+
+                /*
+                 * 反向搜索地点
+                 */
+
+                const url =
+                    `${GEOCODING_API}?name=${encodeURIComponent(latitude + "," + longitude)}&count=1&language=en&format=json`;
+
+
+                /*
+                 * 某些地理编码服务不接受这种形式，
+                 * 因此这里直接用附近天气，
+                 * 城市名称显示为“我的位置”。
+                 */
+
+                const place = {
+
+                    name:
+                        "我的位置",
+
+                    country:
+                        "",
+
+                    admin1:
+                        "",
+
+                    latitude:
+                        latitude,
+
+                    longitude:
+                        longitude
+
+                };
+
+
+                selectedLocation =
+                    place;
+
+
+                await loadWeather(
+                    place
+                );
+
+            }
+
+            catch(error) {
+
+                console.error(error);
+
+                showError(
+                    "无法获取当前位置天气"
+                );
+
+            }
+
+            finally {
+
+                hideLoading();
+
+            }
+
+        },
+
+        function(error) {
+
+            hideLoading();
+
+
+            if (
+                error.code ===
+                error.PERMISSION_DENIED
+            ) {
+
+                showError(
+                    "你拒绝了浏览器的位置权限"
+                );
+
+            }
+
+            else if (
+                error.code ===
+                error.TIMEOUT
+            ) {
+
+                showError(
+                    "定位请求超时"
+                );
+
+            }
+
+            else {
+
+                showError(
+                    "定位失败"
+                );
+
+            }
+
+        },
+
+        {
+            enableHighAccuracy: true,
+
+            timeout: 10000,
+
+            maximumAge: 300000
+
+        }
+
+    );
+
+}
+
+
+/*
+====================================================
+    日期格式
+====================================================
+*/
+
+function dateToString(date) {
+
+    return (
+        date.getFullYear()
+        + "-"
+        + String(
+            date.getMonth() + 1
+        ).padStart(2,"0")
+        + "-"
+        + String(
+            date.getDate()
+        ).padStart(2,"0")
+    );
+
+}
+
+
+function formatDate(dateString) {
+
+    const date =
+        new Date(
+            dateString + "T12:00:00"
+        );
+
+
+    return (
+        String(
+            date.getMonth() + 1
+        ).padStart(2,"0")
+        + "-"
+        + String(
+            date.getDate()
+        ).padStart(2,"0")
+    );
+
+}
+
+
+/*
+====================================================
+    时间
+====================================================
+*/
+
+function formatTime(
+    value
+) {
+
+    if (!value) {
+        return "--";
+    }
+
+
+    const parts =
+        value.split("T");
+
+
+    if (parts.length < 2) {
+        return value;
+    }
+
+
+    return parts[1].substring(0,5);
+
+}
+
+
+/*
+====================================================
+    风向
+====================================================
+*/
+
+function getWindDirection(
+    degree
+) {
+
+    if (
+        degree === null ||
+        degree === undefined ||
+        isNaN(degree)
+    ) {
+
+        return "--";
+
+    }
+
+
+    const directions = [
+
+        "北风",
+        "东北风",
+        "东风",
+        "东南风",
+        "南风",
+        "西南风",
+        "西风",
+        "西北风"
+
+    ];
+
+
+    const index =
+        Math.round(
+            degree / 45
+        ) % 8;
+
+
+    return directions[index];
+
+}
+
+
+/*
+====================================================
+    数字处理
+====================================================
+*/
+
+function roundValue(
+    value
+) {
+
+    if (
+        value === null ||
+        value === undefined ||
+        isNaN(value)
+    ) {
+
+        return "--";
+
+    }
+
+
+    return Number(value)
+        .toFixed(1)
+        .replace(".0","");
+
+}
+
+
+/*
+====================================================
+    防止 HTML 注入
+====================================================
+*/
+
+function escapeHtml(
+    text
+) {
+
+    return String(text)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+
+}
+
+
+/*
+====================================================
+    加载
+====================================================
+*/
+
+function showLoading() {
+
+    document.getElementById(
+        "loading"
+    ).style.display =
+        "block";
+
+}
+
+
+function hideLoading() {
+
+    document.getElementById(
+        "loading"
+    ).style.display =
+        "none";
+
+}
+
+
+/*
+====================================================
+    错误
+====================================================
+*/
+
+function showError(
+    message
+) {
+
+    const box =
+        document.getElementById(
+            "error"
+        );
+
+
+    box.textContent =
+        "⚠️ " + message;
+
+
+    box.style.display =
+        "block";
+
+}
+
+
+function hideError() {
+
+    document.getElementById(
+        "error"
+    ).style.display =
+        "none";
+
+}
+
+
+/*
+====================================================
+    Enter 键搜索
+====================================================
+*/
+
+document
+    .getElementById("cityInput")
+    .addEventListener(
+        "keydown",
+        function(event) {
+
+            if (
+                event.key === "Enter"
+            ) {
+
+                searchLocation();
+
+            }
+
+        }
+    );
+
+
+/*
+====================================================
+    默认日期
+====================================================
+*/
+
+setDefaultHistoryDates();
+
+
+/*
+====================================================
+    默认搜索北京
+====================================================
+*/
+
+window.addEventListener(
+    "load",
+    function() {
+
+        document.getElementById(
+            "cityInput"
+        ).value =
+            "Beijing";
+
+        searchLocation();
+
+    }
+);
+
+</script>
+
+</body>
+</html>
